@@ -1,68 +1,19 @@
-Project 056 — actual native local service demonstration, 2026-12-03
-Python3.12.2 / macOS arm64. This proves application HTTP/metrics only;
-containerized Prometheus/Grafana and live alert verification remain CI gates.
+Project 056 — actual isolated Ubuntu/Compose monitoring demonstration
+Source: d1a53ab625535024954a737fb41e50021cd47cbb
+Run: https://github.com/davidkairu1999/056-application-monitoring-stack/actions/runs/47232863675
+Command: python scripts/verify_runtime.py
+Selected actual stdout records; dependency build progress omitted.
 
-[
-  {
-    "path": "/health",
-    "status": 200,
-    "body": {
-      "status": "ok"
-    }
-  },
-  {
-    "path": "/work?mode=ok",
-    "status": 200,
-    "body": {
-      "result": "ok"
-    }
-  },
-  {
-    "path": "/work?mode=ok",
-    "status": 200,
-    "body": {
-      "result": "ok"
-    }
-  },
-  {
-    "path": "/work?mode=error",
-    "status": 500,
-    "body": {
-      "result": "synthetic error"
-    }
-  },
-  {
-    "path": "/work?mode=invalid",
-    "status": 400,
-    "body": {
-      "error": "mode must be one of ok or error"
-    }
-  },
-  {
-    "metrics": [
-      "lab_http_requests_total{route=\"work\",status=\"2xx\"} 2.0",
-      "lab_http_requests_total{route=\"work\",status=\"4xx\"} 1.0",
-      "lab_http_requests_total{route=\"work\",status=\"5xx\"} 1.0",
-      "lab_http_request_duration_seconds_bucket{le=\"0.005\",route=\"work\"} 1.0",
-      "lab_http_request_duration_seconds_bucket{le=\"0.01\",route=\"work\"} 1.0",
-      "lab_http_request_duration_seconds_bucket{le=\"0.025\",route=\"work\"} 4.0",
-      "lab_http_request_duration_seconds_bucket{le=\"0.05\",route=\"work\"} 4.0",
-      "lab_http_request_duration_seconds_bucket{le=\"0.1\",route=\"work\"} 4.0",
-      "lab_http_request_duration_seconds_bucket{le=\"0.25\",route=\"work\"} 4.0",
-      "lab_http_request_duration_seconds_bucket{le=\"1.0\",route=\"work\"} 4.0",
-      "lab_http_request_duration_seconds_bucket{le=\"+Inf\",route=\"work\"} 4.0",
-      "lab_http_request_duration_seconds_count{route=\"work\"} 4.0",
-      "lab_http_request_duration_seconds_sum{route=\"work\"} 0.04206683405209333",
-      "lab_service_health 1.0"
-    ]
-  },
-  {
-    "local_server_thread_stopped": true
-  }
-]
+{"result": "Checking /etc/prometheus/prometheus.yml\n  SUCCESS: 1 rule files found\n SUCCESS: /etc/prometheus/prometheus.yml is valid prometheus config file syntax\n\nChecking /etc/prometheus/alerts.yml\n  SUCCESS: 2 rules found", "step": "promtool check config"}
+{"result": "Processing test file: rule-tests.yml\n  SUCCESS", "step": "promtool test rules"}
+{"result": {"health_gauge": 1.0, "up": 1.0}, "step": "real scraping"}
+{"result": {"histogram_count": 20.0, "histogram_sum_seconds": 0.2018127169999957, "requests": 20.0}, "step": "request/latency metrics"}
+{"result": {"dashboard_uid": "p100-056", "datasource_uid": "p100-prometheus", "panel_count": 6, "proxied_up": 1}, "step": "Grafana provisioned and querying"}
+{"result": {"bounded_requests": 32, "error_ratio": 0.5918367346938775, "firing": true}, "step": "sustained synthetic errors fired"}
+{"result": {"bounded_requests": 48, "firing": false}, "step": "error alert recovery"}
+{"result": {"ServiceUnavailable": "firing", "up": 0}, "step": "controlled service outage"}
+{"result": {"ServiceUnavailable": "resolved", "up": 1}, "step": "service recovery"}
+{"result": {"container": [], "network": [], "volume": []}, "step": "owned resource cleanup"}
 
-Actual native promtool3.16.0 command: promtool test rules rule-tests.yml
-Processing test file: rule-tests.yml
-  SUCCESS
-
-Three scenarios, seven alert-state assertions. No live Prometheus or AWS deployment.
+Final container/network/volume inventory: {"container": [], "network": [], "volume": []}
+Image caches retained; credentials excluded from evidence.

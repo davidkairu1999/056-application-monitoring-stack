@@ -2,6 +2,8 @@
 
 A working local observability laboratory: an instrumented Python HTTP service, Prometheus scraping and alert rules, and a provisioned six-panel Grafana dashboard. The verifier creates bounded synthetic traffic, observes real counters/error rates/latency histograms, verifies Grafana queries through its datasource, triggers both alerts, proves recovery, and removes its owned containers/network/volumes.
 
+**Implemented and verified on isolated Ubuntu CI:** 18 tests, native rule checks, real scraping/PromQL/Grafana, both alert failures and recoveries, and empty container/network/volume cleanup. Retained third-party image findings are disclosed in [verification](docs/verification.md).
+
 ## Setup and run
 
 Prerequisites: Python 3.12 and Docker Engine with Compose v2 using a local Unix-socket context. The authoring Mac has no Docker; actual stack verification runs in an isolated Ubuntu GitHub Actions job. Pinned image manifests support Linux arm64/amd64.
