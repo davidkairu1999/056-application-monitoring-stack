@@ -1,0 +1,20 @@
+groups:
+  - name: local-lab
+    interval: 1s
+    rules:
+      - alert: ServiceUnavailable
+        expr: up{job="p100-app"} == 0
+        for: 5s
+        labels:
+          severity: warning
+          project: "056"
+        annotations:
+          summary: Owned application is unavailable
+      - alert: SustainedSyntheticErrors
+        expr: sum(rate(lab_http_requests_total{route="work",status="5xx"}[15s])) / clamp_min(sum(rate(lab_http_requests_total{route="work"}[15s])), 0.001) > 0.25
+        for: 5s
+        labels:
+          severity: warning
+          project: "056"
+        annotations:
+          summary: Owned application error ratio exceeds 25%

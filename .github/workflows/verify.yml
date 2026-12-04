@@ -1,0 +1,54 @@
+name: Verify monitoring stack
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+concurrency:
+  group: p100-056-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      P100_PROJECT: p100-056-ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Locked install and source quality
+        run: |
+          python -m pip install --require-hashes -r requirements-dev.txt
+          ruff check .
+          ruff format --check .
+          mkdir -p evidence
+          pytest --cov=app --cov-report=term-missing --cov-report=json:evidence/coverage.json --junitxml=evidence/unit-tests.xml
+          python -m pip check
+          pip-audit -r requirements.txt --format json --output evidence/dependency-audit.json
+          pip-audit -r requirements-dev.txt --format json --output evidence/development-audit.json
+      - name: Native rule tests and actual stack verification
+        run: python scripts/verify_runtime.py | tee evidence/runtime-demo.txt
+      - name: Bounded configuration and three runtime image scans
+        run: python scripts/scan.py
+      - name: Read-only final cleanup inventory
+        if: always()
+        run: |
+          mkdir -p evidence
+          python scripts/stack.py resources > evidence/final-resources.json
+          python -c 'import json; assert not any(json.load(open("evidence/final-resources.json")).values())'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: project-056-verification-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,58 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1s
+tests:
+  - name: unavailable fires after hold and resolves
+    interval: 1s
+    input_series:
+      - series: 'up{job="p100-app",instance="app:8000"}'
+        values: '1x4 0x8 1x8'
+    alert_rule_test:
+      - eval_time: 8s
+        alertname: ServiceUnavailable
+        exp_alerts: []
+      - eval_time: 11s
+        alertname: ServiceUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: p100-app
+              instance: app:8000
+              severity: warning
+              project: "056"
+            exp_annotations:
+              summary: Owned application is unavailable
+      - eval_time: 18s
+        alertname: ServiceUnavailable
+        exp_alerts: []
+  - name: sustained errors fire and recover
+    interval: 1s
+    input_series:
+      - series: 'lab_http_requests_total{route="work",status="2xx"}'
+        values: '0+1x45'
+      - series: 'lab_http_requests_total{route="work",status="5xx"}'
+        values: '0+1x15 15+0x30'
+    alert_rule_test:
+      - eval_time: 3s
+        alertname: SustainedSyntheticErrors
+        exp_alerts: []
+      - eval_time: 10s
+        alertname: SustainedSyntheticErrors
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              project: "056"
+            exp_annotations:
+              summary: Owned application error ratio exceeds 25%
+      - eval_time: 40s
+        alertname: SustainedSyntheticErrors
+        exp_alerts: []
+  - name: successful traffic does not alert
+    interval: 1s
+    input_series:
+      - series: 'lab_http_requests_total{route="work",status="2xx"}'
+        values: '0+1x30'
+      - series: 'lab_http_requests_total{route="work",status="5xx"}'
+        values: '0+0x30'
+    alert_rule_test:
+      - eval_time: 20s
+        alertname: SustainedSyntheticErrors
+        exp_alerts: []
